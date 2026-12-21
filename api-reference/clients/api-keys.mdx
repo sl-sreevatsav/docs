@@ -8,6 +8,10 @@ description: "Create, list, delete, and reset API keys for client sub-accounts"
 Each client can have multiple API keys with custom names. Use these endpoints to manage programmatic access for your client sub-accounts.
 </Note>
 
+<Warning>
+**API keys are shown in full only once.** The full key value is returned only in the response of the create and reset calls. Store it when you receive it. The list call returns a masked preview (see [List Client API Keys](#list-client-api-keys)), and a key cannot be read back later. If a key is lost, reset it to get a new one.
+</Warning>
+
 ## Overview
 
 Client API keys provide programmatic access to SmartLead on behalf of a specific client. You can create multiple keys per client, filter by status, and reset keys as needed.
@@ -58,6 +62,32 @@ GET https://server.smartlead.ai/api/v1/client/api-key
   Filter by key name (partial match)
 </ParamField>
 
+### List Response
+
+The list returns key details without the key value. Each key has these fields:
+
+<ResponseField name="id" type="number">
+  Numeric key ID. Use it in the delete and reset routes.
+</ResponseField>
+
+<ResponseField name="public_id" type="string">
+  Stable public identifier of the key.
+</ResponseField>
+
+<ResponseField name="key_preview" type="string">
+  Masked preview of the key (prefix and last 4 characters). The full key is not returned.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  `active`, `inactive` or `expired`.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The key name. Also returned as `key_name`.
+</ResponseField>
+
+Other fields include `client_id`, `created_at`, `expires_at` and `last_used_at`. The `api_key` field is no longer part of the list response. Integrations that read the key value from this list must store the key when it is created or reset.
+
 ## Delete Client API Key
 
 ```
@@ -79,7 +109,7 @@ PUT https://server.smartlead.ai/api/v1/client/api-key/reset/:id
 ### Path Parameters
 
 <ParamField path="id" type="number" required>
-  The ID of the API key to reset. This generates a new key value while keeping the same key record.
+  The ID of the API key to reset. This generates a new key value while keeping the same key record. The new key is returned once, in this response. The previous key stops working.
 </ParamField>
 
 <RequestExample>
@@ -112,14 +142,14 @@ curl -X POST "https://server.smartlead.ai/api/v1/client/api-key?api_key=YOUR_KEY
 
 <ResponseExample>
 
-```json 200 - Success
+```json 200 - Create or reset (the only response that returns the full key)
 {
   "ok": true,
   "data": {
     "id": 45,
     "client_id": 301,
     "key_name": "Production Key",
-    "api_key": "cl_live_xxxxxxxxxxxxxxxx",
+    "api_key": "sl_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
     "status": "active",
     "created_at": "2025-12-01T10:00:00.000Z"
   }
